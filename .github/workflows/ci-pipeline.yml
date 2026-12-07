@@ -1,0 +1,61 @@
+name: CI Pipeline - Catalogo Doc
+
+# Activación automática ante push o pull_request hacia la rama main
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  ci-cd-simulado:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar variables de entorno de prueba
+        run: cp .env.example .env
+
+      - name: Validar configuración de Docker Compose
+        run: docker compose config
+
+      - name: Build de imágenes Docker
+        run: docker compose build
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias de prueba
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r api/src/requirements.txt
+
+      - name: Ejecutar pruebas de endpoints con pytest
+        run: pytest api/tests
+
+      - name: Escaneo de vulnerabilidades en imagen API (DevSecOps)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: s6-proyecto-devops-api:latest
+          severity: CRITICAL,HIGH
+          exit-code: "0"
+
+      - name: Escaneo de vulnerabilidades en imagen Frontend (DevSecOps)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: s6-proyecto-devops-frontend:latest
+          severity: CRITICAL,HIGH
+          exit-code: "0"
+
+      - name: Deploy simulado
+        run: |
+          echo "Iniciando despliegue simulado en entorno controlado..."
+          docker compose up -d
+          docker compose ps
+          echo "Verificando disponibilidad interna de contenedores..."
+          docker compose down
+          echo "Despliegue simulado finalizado con éxito."

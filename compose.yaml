@@ -1,0 +1,44 @@
+services:
+  # Servicio backend API en Python Flask (no expuesto directamente al host)
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: s6-api
+    env_file:
+      - .env
+    expose:
+      - "5000"
+    networks:
+      - red_interna
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Servicio frontend web en Nginx Alpine (expuesto en puerto local 8080)
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: s6-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - red_interna
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:80/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+# Red privada dedicada para comunicación por nombre de servicio
+networks:
+  red_interna:
+    driver: bridge

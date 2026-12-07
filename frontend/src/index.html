@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Catálogo - Unidad Administrativa</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 2rem; background: #f4f6f8; }
+        .card { background: #fff; padding: 1rem; margin-bottom: 1rem; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .ok { color: green; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>Catálogo de Documentos Administrativos</h1>
+    <div class="card">Estado del servicio API: <span id="estado">Verificando...</span></div>
+    <label for="filtro">Filtrar por categoría: </label>
+    <select id="filtro" onchange="renderizar()">
+        <option value="Todas">Todas</option>
+    </select>
+    <div id="lista" style="margin-top: 1rem;"></div>
+
+    <script>
+        let docs = [];
+        async function cargarDatos() {
+            const resHealth = await fetch('/health');
+            const dataHealth = await resHealth.json();
+            document.getElementById('estado').innerHTML = `<span class="ok">${dataHealth.status.toUpperCase()} (${dataHealth.servicio})</span>`;
+
+            const resDocs = await fetch('/api/documentos');
+            const dataDocs = await resDocs.json();
+            docs = dataDocs.documentos;
+
+            const categorias = [...new Set(docs.map(d => d.categoria))];
+            const select = document.getElementById('filtro');
+            categorias.forEach(c => select.innerHTML += `<option value="${c}">${c}</option>`);
+            renderizar();
+        }
+        function renderizar() {
+            const cat = document.getElementById('filtro').value;
+            const filtrados = cat === 'Todas' ? docs : docs.filter(d => d.categoria === cat);
+            document.getElementById('lista').innerHTML = filtrados.map(d =>
+                `<div class="card"><strong>${d.titulo}</strong><br>Categoría: ${d.categoria} | Versión: ${d.version}</div>`
+            ).join('');
+        }
+        cargarDatos();
+    </script>
+</body>
+</html>
